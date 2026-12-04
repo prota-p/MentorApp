@@ -11,7 +11,7 @@ namespace MentorApp.Infrastructure.Authentication;
 /// <remarks>
 /// 【クレームの変換】
 /// principal には外部プロバイダのクレームが既にある。
-/// そこから3項目（外部ID・表示名・メール）を使い、DB のユーザー情報を5項目のアプリ固有クレームとして追加する。
+/// そこから3項目（外部ID・表示名・メール）を使って DB のユーザーを引き、2項目（ユーザーID・ロール）のアプリ固有クレームとして追加する。
 /// 初回はユーザーを DB に新規登録し、以降は DB から取得する。
 /// 
 /// 【実行タイミングとパフォーマンス】
@@ -32,11 +32,8 @@ internal class ClaimsTransformation(
     IUserAuthenticationService userAuthService,
     ClaimMappingIdentityResolver identityResolver) : IClaimsTransformation
 {
-    // 出力クレームタイプ（5項目）。"app_" プレフィックスで外部と区別
+    // 出力クレームタイプ（2項目）。"app_" プレフィックスで外部と区別
     internal const string AppUserIdClaimType = "app_user_id";
-    internal const string AppExternalIdClaimType = "app_external_id";
-    internal const string AppDisplayNameClaimType = "app_display_name";
-    internal const string AppEmailClaimType = "app_email";
     // Role は ClaimTypes.Role を使用
 
     // DisplayName が取得できなかった場合のフォールバック値
@@ -66,13 +63,10 @@ internal class ClaimsTransformation(
             externalIdentity.DisplayName ?? NoDisplayNameFallback,
             externalIdentity.Email);
 
-        // 出力: principal に5項目のクレームを追加（identity は principal.Identity）
+        // 出力: principal に2項目のクレームを追加（identity は principal.Identity）
         identity.AddClaims(
         [
             new Claim(AppUserIdClaimType, user.Id.ToString()),
-            new Claim(AppExternalIdClaimType, user.ExternalId),
-            new Claim(AppDisplayNameClaimType, user.DisplayName),
-            new Claim(AppEmailClaimType, user.Email.Value),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
         ]);
         return principal;  // クレーム追加済みの principal を返す
